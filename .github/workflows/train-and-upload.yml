@@ -1,0 +1,58 @@
+name: Train and Upload to Hugging Face
+
+on:
+  push:
+    branches: [main, master]
+  workflow_dispatch:
+
+jobs:
+  train-and-upload:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: "pip"
+
+      - name: Install dependencies
+        run: pip install -r requirements.txt
+
+      - name: Train model
+        run: python train.py
+
+      - name: Upload to Hugging Face Hub
+        env:
+          HF_TOKEN: ${{ secrets.HF_TOKEN }}
+          HF_REPO: ${{ secrets.HF_REPO }}
+        run: |
+          python - <<'EOF'
+          import os
+          from huggingface_hub import HfApi
+
+          token = os.environ["HF_TOKEN"]
+          repo_id = os.environ["HF_REPO"]
+          if not repo_id or not repo_id.strip():
+              raise SystemExit("HF_REPO secret is missing. Set it to e.g. YourUser/california-housing-predictor")
+
+          files = ["model.joblib", "metrics.json", "config.json", "README.md"]
+
+          api = HfApi()
+          api.create_repo(repo_id, token=token, exist_ok=True, repo_type="model")
+
+          for filename in files:
+              api.upload_file(
+                  path_or_fileobj=filename,
+                  path_in_repo=filename,
+                  repo_id=repo_id,
+                  token=token,
+                  repo_type="model",
+              )
+              print(f"Uploaded {filename}")
+
+          print(f"Model uploaded to https://huggingface.co/{repo_id}")
+          EOF
