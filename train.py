@@ -24,7 +24,7 @@ def main() -> None:
     random.seed(42)
     np.random.seed(42)
 
-    data = fetch_california_housing(as_frame=True)
+    data = fetch_california_housing(as_frame=False)
     X = data.data
     y = data.target
 
@@ -53,7 +53,7 @@ def main() -> None:
     config = {
         "dataset": "california_housing",
         "target": "MedHouseVal",
-        "features": list(X.columns),
+        "features": list(data.feature_names),
         "model": "RandomForestRegressor",
         "sklearn_version": __import__("sklearn").__version__,
     }
